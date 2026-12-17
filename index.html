@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://generativelanguage.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none';" />
+  <title>Vennela</title>
+  <style>
+    :root {
+      --p: #00f0ff; --p-dim: rgba(0,240,255,.14); --p-bd: rgba(0,240,255,.38);
+      --bg: #020810; --panel: rgba(5,18,30,.88); --surf: rgba(0,14,24,.94);
+      --txt: #dcfbff; --mut: #6cb4c4; --ok: #00ff9d; --warn: #ffb000; --err: #ff2a55;
+      --font: Consolas, "SFMono-Regular", "JetBrains Mono", monospace;
+    }
+    body.protocol-stealth { --p:#38bdf8; --p-dim:rgba(56,189,248,.12); --p-bd:rgba(56,189,248,.3); --bg:#02040a; --panel:rgba(5,10,20,.92); }
+    body.protocol-alert { --p:#ff2a55; --p-dim:rgba(255,42,85,.16); --p-bd:rgba(255,42,85,.55); --bg:#120206; --panel:rgba(28,5,12,.9); --txt:#ffe5ea; --mut:#e07a90; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+      font-family: var(--font); color: var(--txt);
+      background: radial-gradient(circle at 50% 0%, var(--p-dim), transparent 55%),
+        linear-gradient(rgba(0,240,255,.03) 1px, transparent 1px) 0 0/28px 28px,
+        linear-gradient(90deg, rgba(0,240,255,.03) 1px, transparent 1px) 0 0/28px 28px, var(--bg);
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--p-bd);
+      background: rgba(2,10,18,.95); flex-shrink: 0;
+    }
+    .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .brand h1 { font-size: 1.05rem; letter-spacing: 5px; color: var(--p); text-shadow: 0 0 10px var(--p); }
+    .badge { font-size: .64rem; padding: 2px 6px; border: 1px solid var(--p-bd); background: var(--p-dim); color: var(--p); letter-spacing: 1px; user-select: none; }
+    #moodBadge { cursor: pointer; }
+    #moodBadge:hover { background: var(--p); color: #000; }
+    .ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    input, select, textarea, button { font-family: var(--font); color: var(--txt); }
+    .inp { background: var(--surf); border: 1px solid var(--p-bd); padding: 6px 8px; font-size: .76rem; outline: none; }
+    .inp:focus, textarea:focus { border-color: var(--p); box-shadow: 0 0 8px var(--p-dim); }
+    .btn {
+      background: var(--p-dim); border: 1px solid var(--p-bd); color: var(--p);
+      padding: 6px 10px; font-size: .73rem; font-weight: 700; letter-spacing: 1px;
+      cursor: pointer; text-transform: uppercase; user-select: none;
+    }
+    .btn:hover:not(:disabled), .btn.active { background: var(--p); color: #000; }
+    .btn.danger { border-color: var(--err); color: var(--err); background: rgba(255,42,85,.12); }
+    .btn.danger:hover:not(:disabled) { background: var(--err); color: #fff; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .tabs { display: none; border-bottom: 1px solid var(--p-bd); background: rgba(2,10,18,.94); flex-shrink: 0; }
+    .tabs button { flex: 1; border: none; border-right: 1px solid var(--p-bd); padding: 9px 4px; background: transparent; color: var(--mut); font-size: .72rem; font-weight: 700; letter-spacing: 1.5px; cursor: pointer; }
+    .tabs button:last-child { border-right: none; }
+    .tabs button.active { background: var(--p-dim); color: var(--p); border-bottom: 2px solid var(--p); }
+    .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr 270px; gap: 10px; padding: 10px; max-width: 1680px; width: 100%; margin: 0 auto; }
+    .panel { background: var(--panel); border: 1px solid var(--p-bd); padding: 10px; display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; }
+    .ptitle { font-size: .7rem; letter-spacing: 2px; color: var(--p); border-bottom: 1px solid var(--p-bd); padding-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .core-box { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    #arc { width: 184px; height: 184px; display: block; }
+    #coreLbl { font-size: .74rem; letter-spacing: 2px; font-weight: 700; color: var(--p); }
+    .trow { display: flex; justify-content: space-between; font-size: .74rem; border-bottom: 1px dashed rgba(0,240,255,.15); padding-bottom: 3px; }
+    .trow span:first-child { color: var(--mut); }
+    .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .center { overflow: hidden; }
+    #feed { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 3px; }
+    .msg { border: 1px solid var(--p-bd); padding: 9px 11px; background: rgba(0,18,30,.7); line-height: 1.48; font-size: .85rem; }
+    .msg.user { border-left: 3px solid var(--ok); background: rgba(0,35,28,.45); align-self: flex-end; width: 92%; }
+    .msg.vennela { border-left: 3px solid var(--p); align-self: flex-start; width: 97%; }
+    .msg.sys { border-left: 3px solid var(--warn); font-size: .75rem; color: var(--warn); background: rgba(40,28,0,.35); }
+    .meta { font-size: .66rem; letter-spacing: 1.4px; color: var(--mut); margin-bottom: 5px; display: flex; justify-content: space-between; }
+    .body { white-space: pre-wrap; word-break: break-word; }
+    .mimg { max-width: 220px; max-height: 165px; border: 1px solid var(--p-bd); margin-top: 7px; display: block; }
+    .codebox { margin: 7px 0; border: 1px solid var(--p-bd); background: #01060c; }
+    .codehd { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px; font-size: .68rem; background: var(--p-dim); color: var(--p); }
+    .codebox pre { padding: 9px; overflow-x: auto; font-size: .77rem; color: #a8f5ff; }
+    .srcs { margin-top: 7px; padding-top: 5px; border-top: 1px dashed var(--p-bd); display: flex; flex-wrap: wrap; gap: 5px; }
+    .src { font-size: .68rem; color: var(--p); text-decoration: none; border: 1px solid var(--p-bd); padding: 2px 6px; background: var(--p-dim); }
+    .src:hover { background: var(--p); color: #000; }
+    .thought { margin-bottom: 7px; font-size: .72rem; color: var(--mut); border: 1px dashed var(--p-bd); padding: 5px 7px; }
+    .thought summary { cursor: pointer; color: var(--p); }
+    .comp { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--p-bd); padding-top: 8px; flex-shrink: 0; }
+    #attBar { display: none; align-items: center; justify-content: space-between; font-size: .72rem; padding: 4px 8px; border: 1px solid var(--ok); color: var(--ok); background: rgba(0,255,157,.08); }
+    .crow { display: flex; gap: 6px; }
+    #prompt { flex: 1; background: var(--surf); border: 1px solid var(--p-bd); padding: 8px; resize: none; min-height: 46px; max-height: 110px; font-size: .85rem; }
+    .abar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; }
+    .agroup { display: flex; flex-wrap: wrap; gap: 5px; }
+    .wake-hint { font-size: .68rem; color: var(--mut); white-space: nowrap; }
+    .lbox { display: flex; flex-direction: column; gap: 5px; font-size: .74rem; }
+    .litem { border: 1px solid rgba(0,240,255,.22); padding: 5px 7px; background: rgba(0,12,22,.72); display: flex; justify-content: space-between; align-items: center; gap: 6px; word-break: break-word; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.86); z-index: 99; align-items: center; justify-content: center; padding: 12px; }
+    .modal.open { display: flex; }
+    .mcard { background: var(--bg); border: 1px solid var(--p); padding: 12px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 9px; }
+    #camVid { width: 100%; border: 1px solid var(--p-bd); background: #000; }
+    @media (max-width: 980px) {
+      .tabs { display: flex; }
+      .grid { grid-template-columns: 1fr; padding: 7px; }
+      .grid > .panel { display: none; }
+      .grid > .panel.m-on { display: flex; }
+      .ctrls { width: 100%; }
+      #apiKey { flex: 1; min-width: 120px; }
+      .wake-hint { width: 100%; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>VENNELA</h1>
+      <span class="badge" id="protoBadge">NORMAL</span>
+      <span class="badge" id="moodBadge" title="Tap to switch mood">MOOD: PLAYFUL</span>
+      <span class="badge" id="linkBadge">STANDBY</span>
+    </div>
+    <div class="ctrls">
+      <input type="password" id="apiKey" class="inp" placeholder="Gemini API Key" autocomplete="off" size="22" />
+      <select id="model" class="inp" title="Neural Core">
+        <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+        <option value="gemini-4-neon">Gemini 4 Neon</option>
+        <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+      </select>
+      <button class="btn active" id="modeBtn">AGENT TOOLS</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <button data-tab="chat" class="active">COMMAND</button>
+    <button data-tab="core">CORE</button>
+    <button data-tab="ops">MEMORY &amp; OPS</button>
+  </nav>
+
+  <main class="grid">
+    <section class="panel" data-panel="core">
+      <div class="ptitle"><span>NEURAL CORE</span><span>SSE STREAM</span></div>
+      <div class="core-box">
+        <canvas id="arc" width="210" height="210"></canvas>
+        <div id="coreLbl">CORE READY</div>
+      </div>
+      <div class="ptitle"><span>TELEMETRY</span></div>
+      <div class="trow"><span>TIME</span><span id="tTime">--:--:--</span></div>
+      <div class="trow"><span>NET</span><span id="tNet">ONLINE</span></div>
+      <div class="trow"><span>POWER</span><span id="tBat">N/A</span></div>
+      <div class="trow"><span>TTFT</span><span id="tLat">-- ms</span></div>
+      <div class="trow"><span>TURNS</span><span id="tTurns">0</span></div>
+      <div class="ptitle"><span>SUBSYSTEMS</span></div>
+      <div class="tgrid">
+        <button class="btn active" id="ttsBtn">VOICE: ON</button>
+        <button class="btn active" id="sfxBtn">SFX: ON</button>
+        <button class="btn" id="wakeBtn">WAKE: OFF</button>
+        <button class="btn" id="expBtn">EXPORT</button>
+      </div>
+      <button class="btn danger" id="clrBtn">PURGE CHAT</button>
+    </section>
+
+    <section class="panel center m-on" data-panel="chat">
+      <div class="ptitle"><span>COMMAND // VENNELA</span><span id="modeHint">MEMORY • TASKS • MATH • NOTES • TIMERS</span></div>
+      <div id="feed" aria-live="polite"></div>
+      <div class="comp">
+        <div id="attBar"><span id="attLbl">Optical frame ready</span><button class="btn danger" id="rmAtt" style="padding:2px 7px">X</button></div>
+        <div class="crow">
+          <textarea id="prompt" placeholder="Talk to Vennela... (Ctrl+Enter to send)"></textarea>
+          <button class="btn active" id="sendBtn" style="min-width:86px">SEND</button>
+        </div>
+        <div class="abar">
+          <div class="agroup">
+            <button class="btn" id="micBtn">MIC</button>
+            <button class="btn" id="muteBtn">MUTE</button>
+            <button class="btn" id="imgBtn">IMAGE</button>
+            <button class="btn" id="camBtn">SCAN</button>
+            <input type="file" id="imgInp" accept="image/*" hidden />
+          </div>
+          <span class="wake-hint">Wake: "Vennela"</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="ops">
+      <div class="ptitle"><span>LONG-TERM MEMORY</span><span id="memCnt">0</span></div>
+      <div class="lbox" id="memList"><div style="color:var(--mut)">Tell Vennela to remember a fact.</div></div>
+      <div class="ptitle"><span>TASKS</span><span id="taskCnt">0</span></div>
+      <div class="lbox" id="taskList"><div style="color:var(--mut)">No tasks yet. Ask Vennela to add one.</div></div>
+      <div class="ptitle"><span>TIMERS</span><span id="tmCnt">0</span></div>
+      <div class="lbox" id="tmList"><div style="color:var(--mut)">No active timers.</div></div>
+      <div class="ptitle"><span>NOTES</span><span id="ntCnt">0</span></div>
+      <div class="lbox" id="ntList"><div style="color:var(--mut)">Ask Vennela to save a note.</div></div>
+      <div class="ptitle"><span>TOOL AUDIT LOG</span></div>
+      <div class="lbox" id="tLog"><div style="color:var(--mut)">Awaiting tool calls...</div></div>
+    </section>
+  </main>
+
+  <div class="modal" id="camMod">
+    <div class="mcard">
+      <div class="ptitle"><span>OPTICAL SCANNER</span><button class="btn danger" id="camCls" style="padding:2px 7px">X</button></div>
+      <video id="camVid" autoplay playsinline></video>
+      <button class="btn active" id="camCap">CAPTURE FRAME</button>
+    </div>
+  </div>
+
+  <script src="persona.js"></script>
+  <script src="tools.js"></script>
+  <script src="brain.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
